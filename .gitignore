@@ -1,3 +1,7 @@
 *.db
 claude_desktop_config.json
 whatsapp.log
+# Machine-specific: local copy of the TLS-inspection root CA (see docker-compose.override.yml)
+.extra-ca.pem
+docker-compose.override.yml
+.env

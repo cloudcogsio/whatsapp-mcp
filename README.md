@@ -84,6 +84,33 @@ Here's an example of what you can do when it's connected to Claude.
 
    Or restart Cursor.
 
+### Running with Docker
+
+As an alternative to the steps above, both components can run as containers:
+
+```bash
+docker compose up -d --build
+docker logs -f whatsapp-bridge   # scan the QR code shown here on first run
+```
+
+- The WhatsApp session and message database live in the `whatsapp-mcp-session` volume, so re-authentication is only needed when the session expires.
+- The bridge REST API is published on host port `8080`. Set `BRIDGE_PORT` in a `.env` file to use a different one.
+- The MCP server reads `BRIDGE_URL` and `DATABASE_PATH` from the environment (both are set in `docker-compose.yml`).
+- To use it from Claude Desktop / Cursor, point the MCP config at the container over stdio:
+
+  ```json
+  {
+    "mcpServers": {
+      "whatsapp": {
+        "command": "docker",
+        "args": ["exec", "-i", "whatsapp-mcp-server", "uv", "run", "main.py"]
+      }
+    }
+  }
+  ```
+
+- Behind a TLS-inspecting proxy or antivirus, pass its root CA as the optional `extra_ca` build secret (e.g. from a gitignored `docker-compose.override.yml`); it is only mounted during build steps and never stored in an image layer.
+
 ### Windows Compatibility
 
 If you're running this project on Windows, be aware that `go-sqlite3` requires **CGO to be enabled** in order to compile and work properly. By default, **CGO is disabled on Windows**, so you need to explicitly enable it and have a C compiler installed.

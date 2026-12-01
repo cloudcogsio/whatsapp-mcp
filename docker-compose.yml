@@ -1,0 +1,35 @@
+services:
+  whatsapp-bridge:
+    build: ./whatsapp-bridge
+    container_name: whatsapp-bridge
+    restart: unless-stopped
+    ports:
+      # Host port for the bridge REST API; override with BRIDGE_PORT in .env
+      - "${BRIDGE_PORT:-8080}:8080"
+    volumes:
+      - whatsapp-session:/app/store
+    healthcheck:
+      test: ["CMD", "nc", "-z", "localhost", "8080"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 180s
+
+  whatsapp-mcp:
+    build: ./whatsapp-mcp-server
+    container_name: whatsapp-mcp-server
+    restart: unless-stopped
+    stdin_open: true
+    tty: true
+    environment:
+      - BRIDGE_URL=http://whatsapp-bridge:8080
+      - DATABASE_PATH=/data/messages.db
+    volumes:
+      - whatsapp-session:/data:ro
+    depends_on:
+      whatsapp-bridge:
+        condition: service_healthy
+
+volumes:
+  whatsapp-session:
+    name: whatsapp-mcp-session
